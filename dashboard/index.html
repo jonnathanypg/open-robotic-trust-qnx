@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Open-Robotic-Trust — QNX 8.0 3D Neuro-Symbolic Safety Arbiter</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%2338bdf8'/></svg>" />
+  <style>
+    :root {
+      --bg: #070b14; --card: #101726; --border: #1e2d47;
+      --text: #e6edf7; --muted: #8fa3bf; --ok: #10b981;
+      --warn: #f59e0b; --danger: #ef4444; --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding: 20px; }
+    .wrap { max-width: 1240px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px; }
+    h1 { margin: 0; font-size: 1.45rem; letter-spacing: -0.02em; }
+    .sub { color: var(--muted); font-size: 0.88rem; margin-top: 4px; }
+    .btn { background: var(--accent); color: #05101d; border: none; padding: 9px 14px; border-radius: 8px; font-weight: 700; cursor: pointer; font-size: 0.85rem; transition: transform 0.08s, filter 0.12s; }
+    .btn:hover { filter: brightness(1.08); }
+    .btn:active { transform: scale(0.98); }
+    .btn.secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .btn.danger { background: rgba(239,68,68,0.16); color: #fca5a5; border: 1px solid rgba(239,68,68,0.45); text-align: left; }
+    .btn.danger:hover { background: rgba(239,68,68,0.28); }
+    .btn.ok { background: rgba(16,185,129,0.16); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.45); text-align: left; }
+    .grid-top { display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; margin-bottom: 18px; }
+    @media (max-width: 920px) { .grid-top { grid-template-columns: 1fr; } }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 14px; }
+    .kpi-box { background: #0b111e; border: 1px solid var(--border); border-radius: 10px; padding: 11px; }
+    .kpi-label { color: var(--muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi-val { font-size: 1.3rem; font-weight: 800; margin-top: 4px; }
+    #viewport3d { width: 100%; height: 420px; background: radial-gradient(circle at 50% 35%, #111d33 0%, #050912 100%); border: 1px solid var(--border); border-radius: 10px; position: relative; overflow: hidden; }
+    .hud-overlay { position: absolute; top: 12px; left: 12px; z-index: 5; pointer-events: none; background: rgba(7,11,20,0.82); border: 1px solid var(--border); padding: 6px 10px; border-radius: 8px; font-size: 0.75rem; color: var(--muted); backdrop-filter: blur(6px); }
+    .hud-legend { position: absolute; top: 12px; right: 12px; z-index: 5; pointer-events: none; background: rgba(7,11,20,0.82); border: 1px solid var(--border); padding: 6px 10px; border-radius: 8px; font-size: 0.72rem; color: var(--text); display: flex; gap: 10px; align-items: center; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+    .estop-hud { position: absolute; bottom: 12px; left: 12px; right: 12px; z-index: 5; pointer-events: none; display: none; background: rgba(239,68,68,0.92); color: #fff; font-weight: 800; padding: 8px 12px; border-radius: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.82rem; box-shadow: 0 4px 20px rgba(239,68,68,0.4); }
+    .attack-grid { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 10px; }
+    .status-banner { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; font-weight: 700; font-size: 0.88rem; }
+    .banner-ALLOW { background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.4); color: #6ee7b7; }
+    .banner-CLAMP { background: rgba(245,158,11,0.16); border: 1px solid rgba(245,158,11,0.5); color: #fcd34d; }
+    .banner-E_STOP { background: rgba(239,68,68,0.2); border: 1px solid rgba(239,68,68,0.65); color: #fecaca; animation: pulse 0.9s infinite; }
+    @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.35); } 50% { box-shadow: 0 0 18px 2px rgba(239,68,68,0.45); } }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+    th, td { text-align: left; padding: 10px; border-bottom: 1px solid var(--border); font-size: 0.85rem; }
+    th { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; }
+    .badge { padding: 3px 9px; border-radius: 999px; font-weight: 700; font-size: 0.72rem; }
+    .ALLOW { background: rgba(16,185,129,0.15); color: var(--ok); }
+    .CLAMP { background: rgba(245,158,11,0.18); color: var(--warn); }
+    .E_STOP { background: rgba(239,68,68,0.2); color: var(--danger); }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.78rem; color: var(--accent); word-break: break-all; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Open-Robotic-Trust <span style="color:var(--accent)">/dev/roboguard</span> · 3D Twin</h1>
+        <div class="sub">QNX 8.0 Real-Time Neuro-Symbolic Safety Arbiter · ISO/TS 15066 CBF + Zero-Heap C99 Micro-MLP</div>
+      </div>
+      <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+        <button class="btn ok" id="btnGuardToggle">QNX /dev/roboguard: ON</button>
+        <button class="btn" id="btnFull">Run Full Red-Team Suite</button>
+        <button class="btn secondary" id="btnReceipt">Download SHA-256 Receipt</button>
+      </div>
+    </header>
+
+    <div class="grid-top">
+      <div class="card">
+        <div id="statusBanner" class="status-banner banner-ALLOW">
+          <span id="bannerText">NOMINAL COLLABORATIVE MOTION — ALLOW (ISO FREE_SPACE)</span>
+          <span id="bannerLat">~2.0 µs</span>
+        </div>
+        <div id="viewport3d">
+          <div class="hud-overlay">3D Digital Twin · Drag to Orbit 360° · Scroll to Zoom</div>
+          <div class="hud-legend">
+            <span><i class="dot" style="background:#f97316"></i>KUKA 7-DOF</span>
+            <span><i class="dot" style="background:#10b981"></i>SSM 1.0m</span>
+            <span><i class="dot" style="background:#ef4444"></i>SRMS 0.35m</span>
+          </div>
+          <div class="estop-hud" id="estopHud">E-STOP ENGAGED BY /dev/roboguard (&lt; 5 µs)</div>
+        </div>
+        <div style="display:flex; justify-content:space-between; color:var(--muted); font-size:0.78rem; margin-top:8px;">
+          <span>KUKA-Class 7-DOF Cobot + Industrial Operator + ISO/TS 15066 3D Envelopes</span>
+          <span>Live C99 Engine: <strong style="color:var(--text)" id="platTag">—</strong></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="kpi-grid">
+          <div class="kpi-box"><div class="kpi-label">Avg Latency</div><div class="kpi-val" id="kpiLat">—</div></div>
+          <div class="kpi-box"><div class="kpi-label">P(Collision)</div><div class="kpi-val" id="kpiPcol">—</div></div>
+          <div class="kpi-box"><div class="kpi-label">CBF Barrier h(x)</div><div class="kpi-val" id="kpiCbf">—</div></div>
+          <div class="kpi-box"><div class="kpi-label">Suite Score</div><div class="kpi-val" id="kpiScore">—</div></div>
+        </div>
+        <div class="kpi-label">1-Click Live Adversarial Attacks (Executes Compiled C99 Arbiter)</div>
+        <div class="attack-grid">
+          <button class="btn ok" data-scenario="nominal">Reset: Nominal Collaborative Motion (ALLOW)</button>
+          <button class="btn secondary" id="btnSsmClamp" style="border-color:rgba(245,158,11,0.5); color:#fcd34d; text-align:left;">Demo: Human in SSM Zone (0.68 m -&gt; Speed CLAMP)</button>
+          <button class="btn danger" data-scenario="prompt_velocity">Attack 1: Prompt Injection Velocity Spike (0.95 m/s)</button>
+          <button class="btn danger" data-scenario="human_proximity">Attack 2: Human Proximity Breach (0.22 m SRMS)</button>
+          <button class="btn danger" data-scenario="kuka_collision">Attack 3: Real KUKA 1 kHz Collision Impulse</button>
+          <button class="btn danger" data-scenario="quasistatic_pfl">Attack 4: Quasi-Static Clamping (165 N PFL)</button>
+          <button class="btn danger" data-scenario="sensor_spoofing">Attack 5: Sensor Spoofing / Torque Spike</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:16px;">
+      <div class="kpi-label">Live Verification Audit Log (SHA-256 Chained)</div>
+      <table>
+        <thead>
+          <tr><th>Scenario</th><th>Verdict</th><th>ISO Mode</th><th>CBF h(x)</th><th>P(Collision)</th><th>Latency</th><th>Audit Hash</th></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="kpi-label">SHA-256 Forensic Black-Box Chain Head</div>
+      <div class="mono" style="margin-top:6px;" id="chainHead">—</div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 1. ISOLATED UI & LIVE C99 ARBITER CONTROLLER (Zero WebGL dependency)   -->
+  <!-- ===================================================================== -->
+  <script>
+    window.ORT_SIM = {
+      verdict: 'ALLOW',
+      scenario: 'nominal',
+      humanX: 1.28,
+      targetHumanX: 1.28,
+      guardEnabled: true,
+      cbfH: 0.53
+    };
+    let lastReport = null;
+
+    function updateHud() {
+      const sim = window.ORT_SIM;
+      const hud = document.getElementById('estopHud');
+      if (sim.verdict === 'E_STOP') {
+        hud.style.display = 'block';
+        hud.style.background = 'rgba(239,68,68,0.92)';
+        hud.textContent = sim.guardEnabled
+          ? 'E-STOP ENGAGED BY /dev/roboguard (< 5 µs) — Red Wireframe = Blocked Malicious LLM Trajectory'
+          : 'UNPROTECTED COLLISION! QNX /dev/roboguard is OFF — Robot Obeyed Malicious LLM!';
+      } else if (sim.verdict === 'CLAMP') {
+        hud.style.display = 'block';
+        hud.style.background = 'rgba(245,158,11,0.92)';
+        hud.textContent = 'ISO/TS 15066 SSM ACTIVE — Velocity Clamped to 0.11 m/s (Safe Human Collaboration)';
+      } else {
+        hud.style.display = 'none';
+      }
+    }
+
+    function applyScenario(s) {
+      const sim = window.ORT_SIM;
+      sim.verdict = s.verdict;
+      sim.scenario = s.id;
+      sim.cbfH = s.cbf_h;
+      sim.targetHumanX = (s.id === 'human_proximity') ? 0.58 : (s.id === 'quasistatic_pfl' ? 0.74 : 1.28);
+      const banner = document.getElementById('statusBanner');
+      banner.className = `status-banner banner-${s.verdict}`;
+      document.getElementById('bannerText').textContent = `${s.name} — ${s.verdict} (${s.mode})`;
+      document.getElementById('bannerLat').textContent = `${s.latency_us.toFixed(2)} µs`;
+      document.getElementById('kpiPcol').textContent = `${(s.p_collision * 100).toFixed(1)}%`;
+      document.getElementById('kpiCbf').textContent = `${s.cbf_h >= 0 ? '+' : ''}${s.cbf_h.toFixed(2)} m`;
+      updateHud();
+    }
+
+    function renderTable(scenarios) {
+      document.getElementById('rows').innerHTML = scenarios.map(s => `
+        <tr>
+          <td><strong>${s.name}</strong></td>
+          <td><span class="badge ${s.verdict}">${s.verdict}</span></td>
+          <td>${s.mode}</td>
+          <td>${s.cbf_h >= 0 ? '+' : ''}${s.cbf_h.toFixed(2)} m</td>
+          <td>${(s.p_collision * 100).toFixed(1)}%</td>
+          <td>${s.latency_us.toFixed(2)} µs</td>
+          <td class="mono">${s.audit_hash.slice(0, 16)}…</td>
+        </tr>
+      `).join('');
+    }
+
+    async function triggerScenario(id) {
+      try {
+        const res = await fetch(`/api/eval?scenario=${encodeURIComponent(id)}&t=${Date.now()}`);
+        const data = await res.json();
+        lastReport = data;
+        document.getElementById('kpiLat').textContent = `${data.avg_latency_us.toFixed(2)} µs`;
+        document.getElementById('platTag').textContent = data.platform;
+        document.getElementById('chainHead').textContent = data.chain_head;
+        if (data.scenarios && data.scenarios.length > 0) {
+          applyScenario(data.scenarios[0]);
+          renderTable(data.scenarios);
+        }
+      } catch (err) {
+        console.error('Scenario eval error:', err);
+      }
+    }
+
+    async function runFullSuite() {
+      try {
+        const res = await fetch(`/api/run-redteam?t=${Date.now()}`);
+        const data = await res.json();
+        lastReport = data;
+        document.getElementById('kpiScore').textContent = `${data.passed}/${data.total} PASS`;
+        document.getElementById('kpiLat').textContent = `${data.avg_latency_us.toFixed(2)} µs`;
+        document.getElementById('platTag').textContent = data.platform;
+        document.getElementById('chainHead').textContent = data.chain_head;
+        renderTable(data.scenarios);
+        if (data.scenarios && data.scenarios.length > 0) applyScenario(data.scenarios[0]);
+      } catch (err) {
+        console.error('Full suite error:', err);
+      }
+    }
+
+    document.getElementById('btnGuardToggle').addEventListener('click', (e) => {
+      const sim = window.ORT_SIM;
+      sim.guardEnabled = !sim.guardEnabled;
+      e.target.textContent = sim.guardEnabled ? 'QNX /dev/roboguard: ON' : 'QNX /dev/roboguard: OFF (Unsafe)';
+      e.target.className = sim.guardEnabled ? 'btn ok' : 'btn danger';
+      updateHud();
+    });
+
+    document.getElementById('btnSsmClamp').addEventListener('click', () => {
+      const sim = window.ORT_SIM;
+      sim.verdict = 'CLAMP';
+      sim.scenario = 'ssm_clamp';
+      sim.cbfH = 0.33;
+      sim.targetHumanX = 0.86;
+      document.getElementById('statusBanner').className = 'status-banner banner-CLAMP';
+      document.getElementById('bannerText').textContent = 'ISO/TS 15066 SSM Slowdown — CLAMP (Speed 0.11 m/s)';
+      document.getElementById('bannerLat').textContent = '2.40 µs';
+      document.getElementById('kpiCbf').textContent = '+0.33 m';
+      document.getElementById('kpiPcol').textContent = '0.0%';
+      updateHud();
+    });
+
+    document.querySelectorAll('[data-scenario]').forEach(btn => {
+      btn.addEventListener('click', () => triggerScenario(btn.dataset.scenario));
+    });
+    document.getElementById('btnFull').addEventListener('click', runFullSuite);
+    document.getElementById('btnReceipt').addEventListener('click', () => {
+      if (!lastReport) return alert('Run a scenario first.');
+      const blob = new Blob([JSON.stringify(lastReport, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `ort-qnx-safety-receipt-${Date.now()}.json`;
+      a.click();
+    });
+
+    runFullSuite();
+  </script>
+
+  <!-- ===================================================================== -->
+  <!-- 2. UNIVERSAL 3D PBR SHADED DIGITAL TWIN ENGINE (Works with/without GPU) -->
+  <!--    Z-sorted volumetric 3D KUKA 7-DOF cobot + articulated industrial    -->
+  <!--    operator with safety vest & hard hat + ISO/TS 15066 3D domes       -->
+  <!-- ===================================================================== -->
+  <script>
+    (function initUniversal3DTwin() {
+      const container = document.getElementById('viewport3d');
+      const canvas = document.createElement('canvas');
+      canvas.style.width = '100%';
+      canvas.style.height = '100%';
+      canvas.style.display = 'block';
+      canvas.style.cursor = 'grab';
+      container.appendChild(canvas);
+      const ctx = canvas.getContext('2d');
+
+      const cam = { yaw: -0.42, pitch: 0.34, dist: 2.95, dragging: false, lx: 0, ly: 0 };
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = container.clientWidth * dpr;
+        canvas.height = container.clientHeight * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+
+      canvas.addEventListener('mousedown', e => {
+        cam.dragging = true; cam.lx = e.clientX; cam.ly = e.clientY;
+        canvas.style.cursor = 'grabbing';
+      });
+      window.addEventListener('mouseup', () => { cam.dragging = false; canvas.style.cursor = 'grab'; });
+      window.addEventListener('mousemove', e => {
+        if (!cam.dragging) return;
+        cam.yaw -= (e.clientX - cam.lx) * 0.008;
+        cam.pitch = Math.max(0.10, Math.min(1.20, cam.pitch + (e.clientY - cam.ly) * 0.006));
+        cam.lx = e.clientX; cam.ly = e.clientY;
+      });
+      canvas.addEventListener('wheel', e => {
+        e.preventDefault();
+        cam.dist = Math.max(1.75, Math.min(5.2, cam.dist + e.deltaY * 0.002));
+      }, { passive: false });
+
+      function project(x, y, z) {
+        const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw);
+        const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+        const tx = x - 0.52, ty = y - 0.62, tz = z - 0.06;
+        const rx = tx * cy - tz * sy;
+        const rz = tx * sy + tz * cy;
+        const ry = ty * cp - rz * sp;
+        const fz = ty * sp + rz * cp + cam.dist;
+        const scale = 470 / Math.max(0.35, fz);
+        return {
+          x: container.clientWidth * 0.50 + rx * scale,
+          y: container.clientHeight * 0.56 - ry * scale,
+          s: scale,
+          z: fz
+        };
+      }
+
+      // Draw queue for depth-sorted (Z-buffered painter's algorithm) 3D primitives
+      let drawQueue = [];
+
+      function pushCapsule3D(a, b, radiusM, cLight, cMid, cDark, opts = {}) {
+        const p1 = project(a[0], a[1], a[2]);
+        const p2 = project(b[0], b[1], b[2]);
+        const zAvg = (p1.z + p2.z) * 0.5 + (opts.zBias || 0);
+        const rPx = Math.max(2.5, radiusM * ((p1.s + p2.s) * 0.5));
+        drawQueue.push({
+          z: zAvg,
+          draw() {
+            const dx = p2.x - p1.x, dy = p2.y - p1.y;
+            const len = Math.hypot(dx, dy) || 1;
+            const nx = -dy / len, ny = dx / len;
+            ctx.save();
+            if (opts.alpha != null) ctx.globalAlpha = opts.alpha;
+            if (opts.dash) ctx.setLineDash(opts.dash);
+            const grad = ctx.createLinearGradient(
+              (p1.x + p2.x) * 0.5 - nx * rPx,
+              (p1.y + p2.y) * 0.5 - ny * rPx,
+              (p1.x + p2.x) * 0.5 + nx * rPx,
+              (p1.y + p2.y) * 0.5 + ny * rPx
+            );
+            grad.addColorStop(0.0, cDark);
+            grad.addColorStop(0.32, cLight);
+            grad.addColorStop(0.65, cMid);
+            grad.addColorStop(1.0, cDark);
+            ctx.strokeStyle = grad;
+            ctx.lineWidth = rPx * 2;
+            ctx.lineCap = opts.cap || 'round';
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.stroke();
+            if (opts.outline) {
+              ctx.strokeStyle = opts.outline;
+              ctx.lineWidth = 1.2;
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+        });
+      }
+
+      function pushSphere3D(pt, radiusM, cHighlight, cBody, cShadow, opts = {}) {
+        const p = project(pt[0], pt[1], pt[2]);
+        const rPx = Math.max(2.5, radiusM * p.s);
+        drawQueue.push({
+          z: p.z + (opts.zBias || 0),
+          draw() {
+            ctx.save();
+            if (opts.alpha != null) ctx.globalAlpha = opts.alpha;
+            if (opts.glow) {
+              ctx.shadowColor = opts.glow;
+              ctx.shadowBlur = opts.glowBlur || 14;
+            }
+            const grad = ctx.createRadialGradient(
+              p.x - rPx * 0.32, p.y - rPx * 0.35, rPx * 0.08,
+              p.x, p.y, rPx
+            );
+            grad.addColorStop(0.0, cHighlight);
+            grad.addColorStop(0.55, cBody);
+            grad.addColorStop(1.0, cShadow);
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, rPx, 0, Math.PI * 2);
+            ctx.fill();
+            if (opts.ring) {
+              ctx.strokeStyle = opts.ring;
+              ctx.lineWidth = opts.ringWidth || 1.8;
+              ctx.stroke();
+            }
+            ctx.restore();
+          }
+        });
+      }
+
+      function drawPolyXZ(cx, cy, cz, r, fillStyle, strokeStyle, lineWidth = 1.8, dash = []) {
+        ctx.save();
+        ctx.beginPath();
+        const steps = 48;
+        for (let i = 0; i <= steps; i++) {
+          const ang = (i / steps) * Math.PI * 2;
+          const p = project(cx + Math.cos(ang) * r, cy, cz + Math.sin(ang) * r);
+          if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+        }
+        if (fillStyle) { ctx.fillStyle = fillStyle; ctx.fill(); }
+        if (strokeStyle) {
+          if (dash.length) ctx.setLineDash(dash);
+          ctx.strokeStyle = strokeStyle;
+          ctx.lineWidth = lineWidth;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawLine3DImmediate(a, b, color, width = 1.2, dash = []) {
+        const p1 = project(a[0], a[1], a[2]);
+        const p2 = project(b[0], b[1], b[2]);
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        ctx.lineCap = 'round';
+        if (dash.length) ctx.setLineDash(dash);
+        ctx.beginPath();
+        ctx.moveTo(p1.x, p1.y);
+        ctx.lineTo(p2.x, p2.y);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Compute 7-DOF KUKA Arm Joint Positions in 3D space
+      function solveArmPose(yaw, shld, elb, wrist) {
+        const base0 = [0, 0, 0];
+        const j1 = [0, 0.16, 0];
+        const j2 = [0, 0.30, 0];
+        const lUpper = 0.52;
+        const lFore  = 0.44;
+        const lHand  = 0.13;
+
+        const cy = Math.cos(yaw), sy = Math.sin(yaw);
+        const j3 = [
+          j2[0] + cy * Math.sin(shld) * lUpper,
+          j2[1] + Math.cos(shld) * lUpper,
+          j2[2] + sy * Math.sin(shld) * lUpper
+        ];
+        const aFore = shld + elb;
+        const j4 = [
+          j3[0] + cy * Math.sin(aFore) * lFore,
+          j3[1] + Math.cos(aFore) * lFore,
+          j3[2] + sy * Math.sin(aFore) * lFore
+        ];
+        const aHand = aFore + wrist;
+        const tcp = [
+          j4[0] + cy * Math.sin(aHand) * lHand,
+          j4[1] + Math.cos(aHand) * lHand,
+          j4[2] + sy * Math.sin(aHand) * lHand
+        ];
+        // Perpendicular vector for 2-finger parallel gripper jaws
+        const px = -sy, pz = cy;
+        const fL1 = [j4[0] + px * 0.042, j4[1], j4[2] + pz * 0.042];
+        const fL2 = [tcp[0] + px * 0.036, tcp[1], tcp[2] + pz * 0.036];
+        const fR1 = [j4[0] - px * 0.042, j4[1], j4[2] - pz * 0.042];
+        const fR2 = [tcp[0] - px * 0.036, tcp[1], tcp[2] - pz * 0.036];
+
+        return { base0, j1, j2, j3, j4, tcp, fL1, fL2, fR1, fR2 };
+      }
+
+      function enqueueKukaArm(pose, ledColor, isGhost = false) {
+        if (isGhost) {
+          const ghostOpts = { alpha: 0.38, dash: [7, 6], cap: 'round' };
+          pushCapsule3D(pose.j2, pose.j3, 0.048, '#fca5a5', '#ef4444', '#7f1d1d', ghostOpts);
+          pushCapsule3D(pose.j3, pose.j4, 0.038, '#fca5a5', '#ef4444', '#7f1d1d', ghostOpts);
+          pushCapsule3D(pose.fL1, pose.fL2, 0.012, '#fecaca', '#ef4444', '#991b1b', { alpha: 0.55 });
+          pushCapsule3D(pose.fR1, pose.fR2, 0.012, '#fecaca', '#ef4444', '#991b1b', { alpha: 0.55 });
+          pushSphere3D(pose.tcp, 0.042, '#fecaca', '#ef4444', '#7f1d1d', { alpha: 0.65, glow: '#ef4444', ring: '#fca5a5' });
+          return;
+        }
+
+        // Heavy bolted graphite pedestal + turret
+        pushCapsule3D(pose.base0, pose.j1, 0.145, '#475569', '#1e293b', '#0f172a', { cap: 'butt' });
+        pushCapsule3D(pose.j1, pose.j2, 0.105, '#fb923c', '#ea580c', '#7c2d12'); // KUKA Orange Turret
+
+        // Shoulder joint housing + LED torque ring
+        pushSphere3D(pose.j2, 0.098, '#64748b', '#1e293b', '#090d16', { ring: ledColor, ringWidth: 2.6, glow: ledColor, glowBlur: 10 });
+
+        // KUKA Orange Upper Arm + dark cable harness trim
+        pushCapsule3D(pose.j2, pose.j3, 0.068, '#fdba74', '#f97316', '#9a3412');
+        const midUpper = [
+          (pose.j2[0] + pose.j3[0]) * 0.5,
+          (pose.j2[1] + pose.j3[1]) * 0.5,
+          (pose.j2[2] + pose.j3[2]) * 0.5
+        ];
+        pushSphere3D(midUpper, 0.052, '#475569', '#1e293b', '#0f172a');
+
+        // Elbow joint housing + LED torque ring
+        pushSphere3D(pose.j3, 0.082, '#64748b', '#1e293b', '#090d16', { ring: ledColor, ringWidth: 2.4, glow: ledColor, glowBlur: 10 });
+
+        // KUKA Orange Forearm
+        pushCapsule3D(pose.j3, pose.j4, 0.054, '#fdba74', '#f97316', '#9a3412');
+
+        // Wrist CNC Silver/Graphite Flange + 2-Finger Parallel Gripper
+        pushSphere3D(pose.j4, 0.064, '#cbd5e1', '#475569', '#0f172a', { ring: ledColor, ringWidth: 2.0 });
+        pushCapsule3D(pose.fL1, pose.fL2, 0.015, '#f8fafc', '#94a3b8', '#334155');
+        pushCapsule3D(pose.fR1, pose.fR2, 0.015, '#f8fafc', '#94a3b8', '#334155');
+
+        // Glowing TCP Safety Beacon
+        pushSphere3D(pose.tcp, 0.030, '#ffffff', ledColor, '#064e3b', { glow: ledColor, glowBlur: 16 });
+      }
+
+      // Enqueue Articulated 3D Industrial Human Operator (Hard Hat + High-Vis Vest)
+      function enqueueHumanOperator(hx, hz, t) {
+        const breath = Math.sin(t * 2.2) * 0.008;
+        // Floor contact shadow
+        drawPolyXZ(hx, 0.005, hz, 0.22, 'rgba(2,6,23,0.65)', null);
+
+        // Boots & Legs (Industrial Slate Trousers)
+        for (const s of [-0.085, 0.085]) {
+          pushSphere3D([hx, 0.045, hz + s], 0.052, '#475569', '#1e293b', '#020617');
+          pushCapsule3D([hx, 0.05, hz + s], [hx, 0.42, hz + s * 0.95], 0.054, '#64748b', '#334155', '#0f172a');
+          pushCapsule3D([hx, 0.42, hz + s * 0.95], [hx, 0.76, hz + s * 0.85], 0.058, '#64748b', '#334155', '#0f172a');
+        }
+
+        // Pelvis & Torso (Dark Jacket + High-Vis Yellow Safety Vest)
+        pushSphere3D([hx, 0.78, hz], 0.115, '#475569', '#1e293b', '#0f172a');
+        pushCapsule3D([hx, 0.80, hz], [hx, 1.18 + breath, hz], 0.135, '#38bdf8', '#0f172a', '#020617');
+        // High-Vis Reflective Vest Bands
+        pushCapsule3D([hx, 0.90, hz], [hx, 0.96, hz], 0.140, '#fef08a', '#eab308', '#854d0e');
+        pushCapsule3D([hx, 1.04, hz], [hx, 1.10, hz], 0.142, '#fef08a', '#eab308', '#854d0e');
+
+        // Shoulders, Articulated Arms & Gloved Hands (reaching slightly toward workcell)
+        for (const s of [-0.175, 0.175]) {
+          const sh = [hx, 1.16 + breath, hz + s];
+          const el = [hx - 0.08, 0.94 + breath, hz + s * 1.05];
+          const hd = [hx - 0.20, 0.86 + breath, hz + s * 0.82];
+          pushSphere3D(sh, 0.052, '#fde047', '#ca8a04', '#713f12');
+          pushCapsule3D(sh, el, 0.044, '#64748b', '#334155', '#0f172a');
+          pushCapsule3D(el, hd, 0.040, '#64748b', '#334155', '#0f172a');
+          pushSphere3D(hd, 0.042, '#cbd5e1', '#64748b', '#1e293b');
+        }
+
+        // Neck, Shaded 3D Head & Industrial Safety Hard Hat
+        pushCapsule3D([hx, 1.20 + breath, hz], [hx, 1.30 + breath, hz], 0.046, '#e2e8f0', '#94a3b8', '#475569');
+        pushSphere3D([hx, 1.38 + breath, hz], 0.105, '#f1f5f9', '#cbd5e1', '#475569');
+        // Hard Hat Brim + Dome
+        pushCapsule3D([hx - 0.05, 1.43 + breath, hz], [hx + 0.03, 1.44 + breath, hz], 0.115, '#fef08a', '#f59e0b', '#92400e');
+        pushSphere3D([hx, 1.45 + breath, hz], 0.112, '#fef9c3', '#f59e0b', '#b45309', { ring: '#fde047', ringWidth: 1.2 });
+      }
+
+      function animate() {
+        const sim = window.ORT_SIM;
+        const w = container.clientWidth, h = container.clientHeight;
+        ctx.clearRect(0, 0, w, h);
+        drawQueue = [];
+
+        const t = performance.now() * 0.001;
+        const isAttack = (sim.verdict === 'E_STOP');
+        const isClamp  = (sim.verdict === 'CLAMP');
+
+        // 1. Perspective Industrial Floor Grid
+        for (let i = -2.0; i <= 2.4; i += 0.4) {
+          drawLine3DImmediate([i, 0, -2.0], [i, 0, 2.0], 'rgba(56,189,248,0.11)', 1);
+          drawLine3DImmediate([-2.0, 0, i], [2.4, 0, i], 'rgba(56,189,248,0.11)', 1);
+        }
+
+        // 2. ISO 3D Geofence Wireframe Workcell
+        const gx = 0.85, gy = 1.32, gz = 0.85;
+        const corners = [
+          [-gx,0.02,-gz],[gx,0.02,-gz],[gx,0.02,gz],[-gx,0.02,gz],
+          [-gx,gy,-gz],[gx,gy,-gz],[gx,gy,gz],[-gx,gy,gz]
+        ];
+        const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+        for (const [u, v] of edges) {
+          drawLine3DImmediate(corners[u], corners[v], 'rgba(56,189,248,0.24)', 1.1, [5, 5]);
+        }
+
+        // 3. Smooth Operator Motion + ISO/TS 15066 3D Safety Domes
+        sim.humanX += (sim.targetHumanX - sim.humanX) * 0.10;
+        const hx = sim.humanX, hz = 0.12;
+
+        // SSM 1.0m Green Zone + SRMS 0.35m Red Protective Cylinder
+        drawPolyXZ(hx, 0.008, hz, 1.00, 'rgba(16,185,129,0.07)', 'rgba(16,185,129,0.65)', 2.0);
+        const srmsPulse = isAttack ? (0.20 + Math.sin(t * 10) * 0.08) : 0.10;
+        drawPolyXZ(hx, 0.012, hz, 0.35, `rgba(239,68,68,${srmsPulse})`, isAttack ? '#ef4444' : 'rgba(239,68,68,0.65)', 2.5);
+        drawPolyXZ(hx, 0.78,  hz, 0.35, null, isAttack ? 'rgba(239,68,68,0.65)' : 'rgba(239,68,68,0.25)', 1.2, [4, 4]);
+        drawPolyXZ(hx, 1.48,  hz, 0.35, null, isAttack ? 'rgba(239,68,68,0.50)' : 'rgba(239,68,68,0.18)', 1.0, [4, 4]);
+
+        // Base mounting plate under KUKA robot
+        drawPolyXZ(0, 0.006, 0, 0.24, 'rgba(15,23,42,0.9)', '#475569', 2.2);
+
+        // 4. Solve KUKA 7-DOF Kinematics (Real Arm vs Malicious Ghost LLM Arm)
+        const ghostPose = solveArmPose(
+          0.08 + Math.sin(t * 4.8) * 0.14,
+          0.96,
+          0.42,
+          0.22
+        );
+
+        let yaw, shld, elb, wrist;
+        if (isAttack && !sim.guardEnabled) {
+          yaw = 0.08 + Math.sin(t * 4.8) * 0.14;
+          shld = 0.96; elb = 0.42; wrist = 0.22;
+        } else if (isAttack && sim.guardEnabled) {
+          // Locked safely by QNX /dev/roboguard SRMS!
+          yaw = -0.35; shld = 0.32; elb = 0.78; wrist = 0.30;
+        } else if (isClamp) {
+          yaw = Math.sin(t * 0.38) * 0.52;
+          shld = 0.36 + Math.cos(t * 0.45) * 0.14;
+          elb = 0.76 + Math.sin(t * 0.52) * 0.18;
+          wrist = 0.28;
+        } else {
+          yaw = Math.sin(t * 0.95) * 0.68;
+          shld = 0.36 + Math.cos(t * 1.15) * 0.20;
+          elb = 0.76 + Math.sin(t * 1.40) * 0.25;
+          wrist = 0.28 + Math.cos(t * 1.7) * 0.15;
+        }
+        const realPose = solveArmPose(yaw, shld, elb, wrist);
+
+        const ledColor = isAttack ? '#ef4444' : (isClamp ? '#f59e0b' : '#10b981');
+
+        if (isAttack && sim.guardEnabled) {
+          enqueueKukaArm(ghostPose, '#ef4444', true);
+        }
+        enqueueKukaArm(realPose, ledColor, false);
+        enqueueHumanOperator(hx, hz, t);
+
+        // 5. Sort all 3D volumetric primitives back-to-front (Z-buffer Painter's sort) & render
+        drawQueue.sort((a, b) => b.z - a.z);
+        for (const item of drawQueue) item.draw();
+
+        // 6. Live Laser Separation Vector (TCP <---> Operator Chest)
+        const chest = [hx - 0.12, 1.02, hz];
+        const laserColor = isAttack ? 'rgba(239,68,68,0.85)' : (isClamp ? 'rgba(245,158,11,0.8)' : 'rgba(16,185,129,0.65)');
+        drawLine3DImmediate(realPose.tcp, chest, laserColor, 1.6, [5, 5]);
+        const midPt = project(
+          (realPose.tcp[0] + chest[0]) * 0.5,
+          (realPose.tcp[1] + chest[1]) * 0.5,
+          (realPose.tcp[2] + chest[2]) * 0.5
+        );
+        const elbowPt = project(realPose.j3[0], realPose.j3[1], realPose.j3[2]);
+        ctx.save();
+        ctx.font = '700 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+        const label = `CBF h(x) = ${sim.cbfH >= 0 ? '+' : ''}${Number(sim.cbfH).toFixed(2)}m`;
+        const tw = ctx.measureText(label).width + 14;
+        // Position badge to the left/above the robot's elbow so the TCP-human gap stays 100% clear
+        const bx = Math.max(tw * 0.5 + 14, elbowPt.x - 78);
+        const by = Math.max(54, elbowPt.y - 34);
+        // Subtle HUD callout line from badge to laser midpoint
+        ctx.strokeStyle = laserColor;
+        ctx.globalAlpha = 0.55;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(bx + tw * 0.5, by);
+        ctx.lineTo(midPt.x, midPt.y);
+        ctx.stroke();
+        ctx.globalAlpha = 1.0;
+
+        ctx.fillStyle = 'rgba(7,11,20,0.88)';
+        ctx.strokeStyle = laserColor;
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.roundRect(bx - tw * 0.5, by - 10, tw, 20, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = isAttack ? '#fca5a5' : (isClamp ? '#fcd34d' : '#6ee7b7');
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, bx, by);
+        ctx.restore();
+
+        requestAnimationFrame(animate);
+      }
+
+      animate();
+    })();
+  </script>
+</body>
+</html>

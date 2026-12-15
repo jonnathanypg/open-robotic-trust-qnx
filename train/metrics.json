@@ -1,0 +1,8 @@
+{
+  "uci_real_samples": 0,
+  "kuka_calibrated_samples": 660,
+  "train_samples": 528,
+  "test_samples": 132,
+  "accuracy": 1.0,
+  "collision_recall": 1.0
+}
